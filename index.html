@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌐 LocalShare - Truyền tải dữ liệu qua WiFi</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-dark: #3730A3;
+            --primary-light: #818CF8;
+            --sidebar-bg: #1E1B4B;
+            --sidebar-hover: #2D2A5E;
+            --main-bg: #F1F5F9;
+            --card-bg: #FFFFFF;
+            --text: #1E293B;
+            --text-light: #64748B;
+            --text-white: #F1F5F9;
+            --online: #10B981;
+            --offline: #EF4444;
+            --border: #E2E8F0;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.12);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --gradient: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            --gradient-warm: linear-gradient(135deg, #F59E0B 0%, #EF4444 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--main-bg);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* ========== HEADER ========== */
+        .header {
+            background: var(--card-bg);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+            box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+            flex-shrink: 0;
+        }
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--primary);
+            letter-spacing: -0.3px;
+        }
+        .header-logo .icon {
+            width: 38px;
+            height: 38px;
+            background: var(--gradient);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: white;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+        .header-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            background: #F8FAFC;
+            padding: 8px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid var(--border);
+        }
+        .header-info:hover {
+            background: #EEF2FF;
+            border-color: var(--primary-light);
+        }
+        .header-info .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--online);
+            border-radius: 50%;
+            animation: pulse-dot 2s infinite;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                box-shadow: 0 0 4px rgba(16, 185, 129, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 16px rgba(16, 185, 129, 0.8);
+            }
+        }
+        .device-count {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* ========== MAIN LAYOUT ========== */
+        .main-container {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 65px);
+            overflow: hidden;
+        }
+
+        /* ========== SIDEBAR ========== */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: var(--transition);
+            z-index: 50;
+        }
+        .sidebar-header {
+            padding: 16px 18px;
+            color: var(--text-white);
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            opacity: 0.7;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .sidebar-header .badge {
+            background: var(--primary-light);
+            color: white;
+            font-size: 0.7rem;
+            padding: 3px 10px;
+            border-radius: 12px;
+            letter-spacing: 0;
+            text-transform: none;
+            font-weight: 500;
+        }
+        .device-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .device-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .device-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .device-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+        }
+
+        .device-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            color: rgba(255, 255, 255, 0.75);
+            position: relative;
+            border: 2px solid transparent;
+        }
+        .device-item:hover {
+            background: var(--sidebar-hover);
+            color: white;
+        }
+        .device-item.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+        .device-item.you {
+            background: rgba(79, 70, 229, 0.3);
+            color: white;
+            border-color: rgba(129, 140, 248, 0.4);
+            cursor: default;
+        }
+        .device-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .device-avatar .status-dot {
+            position: absolute;
+            bottom: -1px;
+            right: -1px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            border: 2px solid var(--sidebar-bg);
+        }
+        .status-dot.online {
+            background: var(--online);
+        }
+        .device-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .device-ip {
+            font-size: 0.7rem;
+            opacity: 0.6;
+            white-space: nowrap;
+        }
+        .device-info {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .broadcast-item {
+            border: 1px dashed rgba(255, 255, 255, 0.3);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .broadcast-item:hover {
+            border-color: rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .broadcast-avatar {
+            background: var(--gradient-warm) !important;
+        }
+
+        /* ========== CHAT AREA ========== */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--main-bg);
+            position: relative;
+        }
+        .chat-header {
+            padding: 14px 20px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .chat-header .recipient-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            color: white;
+            flex-shrink: 0;
+        }
+        .chat-header .recipient-name {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text);
+        }
+        .chat-header .recipient-sub {
+            font-size: 0.75rem;
+            color: var(--text-light);
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #F8FAFC;
+        }
+        .messages-container::-webkit-scrollbar {
+            width: 5px;
+        }
+        .messages-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .messages-container::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 10px;
+        }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            animation: msgIn 0.3s ease-out;
+            word-break: break-word;
+            position: relative;
+        }
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .message-bubble.sent {
+            align-self: flex-end;
+            background: var(--gradient);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+        .message-bubble.received {
+            align-self: flex-start;
+            background: var(--card-bg);
+            color: var(--text);
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+        .message-bubble .msg-time {
+            font-size: 0.65rem;
+            opacity: 0.7;
+            margin-top: 4px;
+            text-align: right;
+        }
+        .message-bubble.received .msg-time {
+            opacity: 0.5;
+        }
+        .message-bubble .msg-sender {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 3px;
+            opacity: 0.8;
+        }
+
+        /* File message styles */
+        .message-bubble.file-msg {
+            background: #FFF7ED !important;
+            color: #9A3412 !important;
+            border: 1px solid #FED7AA !important;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px;
+        }
+        .message-bubble.file-msg:hover {
+            background: #FFF1E6 !important;
+            box-shadow: 0 2px 8px rgba(249, 115, 22, 0.15);
+        }
+        .file-icon {
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+        .file-details {
+            flex: 1;
+            min-width: 0;
+        }
+        .file-details .file-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-details .file-size {
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+        .download-btn {
+            background: #F97316;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.75rem;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .download-btn:hover {
+            background: #EA580C;
+            transform: scale(1.03);
+        }
+
+        /* Image preview in message */
+        .message-bubble img {
+            max-width: 250px;
+            max-height: 250px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: block;
+        }
+        .message-bubble img:hover {
+            transform: scale(1.02);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* ========== INPUT AREA ========== */
+        .input-area {
+            padding: 14px 18px;
+            background: var(--card-bg);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-shrink: 0;
+        }
+        .input-area textarea {
+            flex: 1;
+            resize: none;
+            border: 2px solid var(--border);
+            border-radius: 24px;
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            outline: none;
+            max-height: 80px;
+            min-height: 42px;
+            transition: var(--transition);
+            background: #F8FAFC;
+            line-height: 1.4;
+        }
+        .input-area textarea:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+            background: white;
+        }
+        .btn {
+            padding: 10px 18px;
+            border-radius: 24px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            letter-spacing: -0.2px;
+        }
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+        }
+        .btn-primary:active {
+            transform: scale(0.96);
+        }
+        .btn-outline {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--border);
+        }
+        .btn-outline:hover {
+            border-color: var(--primary-light);
+            background: #EEF2FF;
+        }
+        .btn-attach {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            background: #F1F5F9;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-attach:hover {
+            background: #EEF2FF;
+            border-color: var(--primary-light);
+            color: var(--primary);
+        }
+        #fileInput {
+            display: none;
+        }
+
+        /* ========== DRAG OVERLAY ========== */
+        .drag-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(79, 70, 229, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .drag-overlay.active {
+            display: flex;
+            pointer-events: all;
+        }
+        .drag-overlay .drop-zone-inner {
+            background: white;
+            border-radius: 24px;
+            padding: 50px 60px;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            animation: bounceIn 0.4s ease-out;
+        }
+        @keyframes bounceIn {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .drop-zone-inner .drop-icon {
+            font-size: 4rem;
+            margin-bottom: 12px;
+        }
+        .drop-zone-inner p {
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: var(--text);
+        }
+        .drop-zone-inner span {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        /* ========== TOAST ========== */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 500;
+            font-size: 0.85rem;
+            animation: slideInRight 0.3s ease-out;
+            box-shadow: var(--shadow-lg);
+            max-width: 380px;
+        }
+        @keyframes slideInRight {
+            from {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .toast.success {
+            background: #059669;
+        }
+        .toast.info {
+            background: #4F46E5;
+        }
+        .toast.warning {
+            background: #D97706;
+        }
+
+        /* ========== PROGRESS BAR ========== */
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background: #E2E8F0;
+            border-radius: 10px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--gradient);
+            border-radius: 10px;
+            transition: width 0.2s;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% {
+                filter: brightness(1);
+            }
+            50% {
+                filter: brightness(1.3);
+            }
+            100% {
+                filter: brightness(1);
+            }
+        }
+
+        /* ========== NO DEVICE SELECTED ========== */
+        .no-selection {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-light);
+            gap: 10px;
+            padding: 40px;
+            text-align: center;
+        }
+        .no-selection .big-icon {
+            font-size: 5rem;
+            opacity: 0.5;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-16px);
+            }
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                position: absolute;
+                left: -100%;
+                top: 0;
+                height: 100%;
+                z-index: 200;
+                transition: left 0.3s ease;
+            }
+            .sidebar.open {
+                left: 0;
+            }
+            .chat-area {
+                width: 100%;
+            }
+            .header-logo {
+                font-size: 1rem;
+            }
+            .header-logo .icon {
+                width: 30px;
+                height: 30px;
+                font-size: 1rem;
+                border-radius: 8px;
+            }
+            .message-bubble {
+                max-width: 90%;
+            }
+            .header-info {
+                font-size: 0.75rem;
+                padding: 6px 10px;
+                gap: 6px;
+            }
+            .mobile-back-btn {
+                display: flex !important;
+            }
+            .btn {
+                padding: 8px 14px;
+                font-size: 0.8rem;
+            }
+        }
+        @media (min-width: 769px) {
+            .mobile-back-btn {
+                display: none !important;
+            }
+            .mobile-menu-btn {
+                display: none !important;
+            }
+        }
+        .mobile-back-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.4rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            color: var(--text);
+            margin-right: 4px;
+        }
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            color: var(--text);
+        }
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: flex !important;
+            }
+        }
+
+        /* ========== MODAL ========== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .modal {
+            background: white;
+            border-radius: var(--radius);
+            padding: 24px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: var(--shadow-lg);
+        }
+        .modal h3 {
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+        .modal input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: var(--radius-xs);
+            border: 2px solid var(--border);
+            font-size: 0.9rem;
+            outline: none;
+            transition: var(--transition);
+        }
+        .modal input:focus {
+            border-color: var(--primary-light);
+        }
+        .modal .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            justify-content: flex-end;
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.8rem;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        .btn-sm.primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-sm.primary:hover {
+            background: var(--primary-dark);
+        }
+        .btn-sm.cancel {
+            background: #F1F5F9;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <div class="header">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()" title="Danh sách thiết bị">☰</button>
+            <div class="header-logo">
+                <div class="icon">📡</div>
+                <span>LocalShare</span>
+            </div>
+        </div>
+        <div class="header-info" id="headerInfo" title="Nhấn để đổi tên thiết bị của bạn" onclick="openNameModal()">
+            <span class="dot"></span>
+            <span>Tôi là: <strong id="myNameDisplay">Thiết bị</strong></span>
+            <span style="opacity:0.6;">|</span>
+            <span id="deviceCount" class="device-count">1 thiết bị</span>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN LAYOUT ==================== -->
+    <div class="main-container">
+        <!-- SIDEBAR -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                📱 THIẾT BỊ ĐÃ KẾT NỐI
+                <span class="badge" id="sidebarBadge">1</span>
+            </div>
+            <div class="device-list" id="deviceList">
+                <!-- Devices rendered here -->
+            </div>
+            <div style="padding:12px;border-top:1px solid rgba(255,255,255,0.1);">
+                <button class="btn btn-outline"
+                style="width:100%;justify-content:center;background:rgba(255,255,255,0.05);color:white;border-color:rgba(255,255,255,0.2);"
+                onclick="openNameModal()">
+                ✏️ Đổi tên của tôi
+            </button>
+        </div>
+    </div>
+
+    <!-- CHAT AREA -->
+    <div class="chat-area" id="chatArea">
+        <!-- No selection state -->
+        <div class="no-selection" id="noSelection">
+            <div class="big-icon">💬</div>
+            <h3 style="color:var(--text);">Chọn một thiết bị để bắt đầu</h3>
+            <p>Gửi tin nhắn, file, ảnh đến các thiết bị trong cùng mạng WiFi</p>
+            <p style="font-size:0.8rem;opacity:0.6;">👆 Chọn thiết bị từ danh sách bên trái</p>
+        </div>
+        <!-- Active chat -->
+        <div id="activeChat" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+            <div class="chat-header">
+                <button class="mobile-back-btn" onclick="closeChat()">←</button>
+                <div class="recipient-avatar" id="recipientAvatar" style="background:var(--gradient);">?</div>
+                <div>
+                    <div class="recipient-name" id="recipientName">Chọn thiết bị</div>
+                    <div class="recipient-sub" id="recipientSub"></div>
+                </div>
+            </div>
+            <div class="messages-container" id="messagesContainer">
+                <!-- Messages rendered here -->
+            </div>
+            <div class="input-area">
+                <button class="btn-attach" onclick="document.getElementById('fileInput').click()" title="Đính kèm file/ảnh">📎</button>
+                <input type="file" id="fileInput" multiple accept="*/*" onchange="handleFileSelect(event)">
+                <textarea id="textInput" rows="1" placeholder="Nhập tin nhắn..." onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+                <button class="btn btn-primary" onclick="sendTextMessage()" title="Gửi tin nhắn">📨 Gửi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== DRAG OVERLAY ==================== -->
+<div class="drag-overlay" id="dragOverlay">
+    <div class="drop-zone-inner">
+        <div class="drop-icon">📥</div>
+        <p>Thả file vào đây để gửi</p>
+        <span>File, ảnh, video, tài liệu...</span>
+    </div>
+</div>
+
+<!-- ==================== TOAST CONTAINER ==================== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ==================== NAME MODAL ==================== -->
+<div class="modal-overlay" id="nameModal" style="display:none;" onclick="if(event.target===this)closeNameModal()">
+    <div class="modal">
+        <h3>✏️ Đặt tên cho thiết bị của bạn</h3>
+        <input type="text" id="nameInput" placeholder="VD: Laptop Văn, iPhone, Máy tính bếp..." maxlength="30">
+        <div class="btn-row">
+            <button class="btn-sm cancel" onclick="closeNameModal()">Hủy</button>
+            <button class="btn-sm primary" onclick="saveMyName()">Lưu</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== IMAGE PREVIEW MODAL ==================== -->
+<div class="modal-overlay" id="imagePreviewModal" style="display:none;" onclick="closeImagePreview()">
+    <img id="imagePreviewImg" style="max-width:90vw;max-height:85vh;border-radius:16px;box-shadow:var(--shadow-lg);cursor:pointer;" onclick="event.stopPropagation();">
+</div>
+
+<!-- ==================== SOCKET.IO CLIENT ==================== -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+    // ==================== GLOBAL STATE ====================
+    const socket = io();
+    let myDeviceId = null;
+    let myDeviceName = '';
+    let myIP = '';
+    const devices = {}; // { socketId: { name, ip, avatarColor } }
+    let selectedDeviceId = null; // null or 'broadcast' or socketId
+    const messageHistory = {}; // { deviceId: [{type, content, time, sender, ...}] }
+    const avatarColors = [
+        '#4F46E5', '#7C3AED', '#EC4899', '#F59E0B', '#10B981',
+        '#3B82F6', '#EF4444', '#8B5CF6', '#06B6D4', '#F97316',
+        '#6366F1', '#14B8A6', '#E11D48', '#A855F7', '#0EA5E9'
+    ];
+    let colorIndex = 0;
+
+    function getAvatarColor() {
+        const c = avatarColors[colorIndex % avatarColors.length];
+        colorIndex++;
+        return c;
+    }
+
+    function getInitials(name) {
+        if (!name) return '?';
+        const parts = name.trim().split(/\s+/);
+        if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        return name.substring(0, 2).toUpperCase();
+    }
+
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function formatTime() {
+        const now = new Date();
+        return now.getHours().toString().padStart(2, '0') + ':' +
+            now.getMinutes().toString().padStart(2, '0');
+    }
+
+    // ==================== TOAST ====================
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(120%)';
+            toast.style.transition = '0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // ==================== NAME MODAL ====================
+    function openNameModal() {
+        document.getElementById('nameInput').value = myDeviceName;
+        document.getElementById('nameModal').style.display = 'flex';
+        setTimeout(() => document.getElementById('nameInput').focus(), 100);
+    }
+
+    function closeNameModal() {
+        document.getElementById('nameModal').style.display = 'none';
+    }
+
+    function saveMyName() {
+        const newName = document.getElementById('nameInput').value.trim();
+        if (!newName) return;
+        if (newName.length < 2) {
+            showToast('Tên phải có ít nhất 2 ký tự', 'warning');
+            return;
+        }
+        myDeviceName = newName;
+        document.getElementById('myNameDisplay').textContent = newName;
+        socket.emit('update-name', { name: newName });
+        closeNameModal();
+        updateMyDeviceInList();
+        showToast('✅ Đã cập nhật tên: ' + newName, 'success');
+    }
+
+    // ==================== SIDEBAR ====================
+    function renderDeviceList() {
+        const list = document.getElementById('deviceList');
+        const badge = document.getElementById('sidebarBadge');
+        const countEl = document.getElementById('deviceCount');
+        const totalDevices = Object.keys(devices).length + 1; // +1 for self
+        badge.textContent = totalDevices;
+        countEl.textContent = totalDevices + ' thiết bị';
+
+        let html = '';
+
+        // Broadcast option
+        const isBroadcastActive = selectedDeviceId === 'broadcast';
+        html += `
+        <div class="device-item broadcast-item ${isBroadcastActive ? 'active' : ''}"
+        onclick="selectDevice('broadcast')" data-device="broadcast">
+        <div class="device-avatar broadcast-avatar" style="background:var(--gradient-warm);">📢</div>
+        <div class="device-info">
+        <div class="device-name">Gửi tất cả</div>
+        <div class="device-ip">Tin nhắn quảng bá</div>
+        </div>
+        </div>`;
+
+        // Self
+        html += `
+        <div class="device-item you" data-device="self">
+        <div class="device-avatar" style="background:var(--primary);color:white;">
+        ${getInitials(myDeviceName)}
+        <span class="status-dot online"></span>
+        </div>
+        <div class="device-info">
+        <div class="device-name">${escapeHtml(myDeviceName)} (Bạn)</div>
+        <div class="device-ip">${myIP || 'Đang kết nối...'}</div>
+        </div>
+        </div>`;
+
+        // Other devices
+        const deviceIds = Object.keys(devices);
+        if (deviceIds.length === 0) {
+            html +=
+                '<div style="color:rgba(255,255,255,0.4);text-align:center;padding:20px;font-size:0.85rem;">Chưa có thiết bị nào khác kết nối...</div>';
+        }
+        deviceIds.forEach(sid => {
+            const d = devices[sid];
+            const isActive = selectedDeviceId === sid;
+            html += `
+            <div class="device-item ${isActive ? 'active' : ''}"
+            onclick="selectDevice('${sid}')" data-device="${sid}">
+            <div class="device-avatar" style="background:${d.avatarColor};color:white;">
+            ${getInitials(d.name)}
+            <span class="status-dot online"></span>
+            </div>
+            <div class="device-info">
+            <div class="device-name">${escapeHtml(d.name)}</div>
+            <div class="device-ip">${d.ip}</div>
+            </div>
+            </div>`;
+        });
+
+        list.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function updateMyDeviceInList() {
+        renderDeviceList();
+    }
+
+    function selectDevice(deviceId) {
+        selectedDeviceId = deviceId;
+        renderDeviceList();
+
+        document.getElementById('noSelection').style.display = 'none';
+        document.getElementById('activeChat').style.display = 'flex';
+        document.getElementById('messagesContainer').innerHTML = '';
+
+        if (deviceId === 'broadcast') {
+            document.getElementById('recipientAvatar').style.background = 'var(--gradient-warm)';
+            document.getElementById('recipientAvatar').textContent = '📢';
+            document.getElementById('recipientName').textContent = 'Gửi tất cả thiết bị';
+            document.getElementById('recipientSub').textContent = 'Tin nhắn sẽ đến tất cả mọi người';
+        } else if (devices[deviceId]) {
+            const d = devices[deviceId];
+            document.getElementById('recipientAvatar').style.background = d.avatarColor;
+            document.getElementById('recipientAvatar').textContent = getInitials(d.name);
+            document.getElementById('recipientName').textContent = d.name;
+            document.getElementById('recipientSub').textContent = 'IP: ' + d.ip;
+        }
+
+        // Load message history
+        loadMessageHistory(deviceId);
+
+        // Close sidebar on mobile
+        if (window.innerWidth <= 768) {
+            document.getElementById('sidebar').classList.remove('open');
+        }
+
+        document.getElementById('textInput').focus();
+    }
+
+    function closeChat() {
+        selectedDeviceId = null;
+        document.getElementById('noSelection').style.display = 'flex';
+        document.getElementById('activeChat').style.display = 'none';
+        renderDeviceList();
+        if (window.innerWidth <= 768) {
+            document.getElementById('sidebar').classList.add('open');
+        }
+    }
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.toggle('open');
+    }
+
+    // ==================== MESSAGE HISTORY ====================
+    function loadMessageHistory(deviceId) {
+        const container = document.getElementById('messagesContainer');
+        container.innerHTML = '';
+        const msgs = messageHistory[deviceId] || [];
+        msgs.forEach(msg => {
+            appendMessageToContainer(msg, container);
+        });
+        scrollToBottom();
+    }
+
+    function appendMessageToContainer(msg, container) {
+        const bubble = document.createElement('div');
+        const isSent = msg.sender === 'me';
+
+        if (msg.type === 'text') {
+            bubble.className = 'message-bubble ' + (isSent ? 'sent' : 'received');
+            if (!isSent && msg.senderName) {
+                bubble.innerHTML =
+                    `<div class="msg-sender">${escapeHtml(msg.senderName)}</div>${escapeHtml(msg.content)}<div class="msg-time">${msg.time}</div>`;
+            } else {
+                bubble.innerHTML = `${escapeHtml(msg.content)}<div class="msg-time">${msg.time}</div>`;
+            }
+        } else if (msg.type === 'image') {
+            bubble.className = 'message-bubble ' + (isSent ? 'sent' : 'received');
+            if (!isSent && msg.senderName) {
+                bubble.innerHTML =
+                    `<div class="msg-sender">${escapeHtml(msg.senderName)}</div><img src="${msg.dataUrl}" alt="Ảnh" loading="lazy" onclick="openImagePreview('${msg.dataUrl}')"><div class="msg-time">${msg.time}</div>`;
+            } else {
+                bubble.innerHTML =
+                `<img src="${msg.dataUrl}" alt="Ảnh" loading="lazy" onclick="openImagePreview('${msg.dataUrl}')"><div class="msg-time">${msg.time}</div>`;
+            }
+        } else if (msg.type === 'file') {
+            bubble.className = 'message-bubble file-msg';
+            const fileIcon = getFileIcon(msg.fileName);
+            bubble.innerHTML = `
+            <div class="file-icon">${fileIcon}</div>
+            <div class="file-details">
+            <div class="file-name" title="${escapeHtml(msg.fileName)}">${escapeHtml(msg.fileName)}</div>
+            <div class="file-size">${formatBytes(msg.fileSize)}</div>
+            ${msg.progress !== undefined && msg.progress < 100 ?
+            `<div class="progress-bar-container"><div class="progress-bar-fill" style="width:${msg.progress}%"></div></div>` : ''}
+            </div>
+            ${msg.dataUrl ? `<button class="download-btn" onclick="downloadFile('${msg.fileName}', '${msg.dataUrl}')">⬇ Tải</button>` :
+                '<span style="font-size:0.75rem;opacity:0.6;">Đang nhận...</span>'}
+            <div class="msg-time" style="position:absolute;bottom:4px;right:12px;">${msg.time}</div>
+            `;
+            if (!isSent && msg.senderName) {
+                bubble.querySelector('.file-details').insertAdjacentHTML('afterbegin',
+                    `<div class="msg-sender">${escapeHtml(msg.senderName)}</div>`);
+            }
+        }
+
+        container.appendChild(bubble);
+    }
+
+    function getFileIcon(fileName) {
+        const ext = fileName.split('.').pop().toLowerCase();
+        const iconMap = {
+            pdf: '📕',
+            doc: '📘',
+            docx: '📘',
+            xls: '📗',
+            xlsx: '📗',
+            ppt: '📙',
+            pptx: '📙',
+            zip: '🗜️',
+            rar: '🗜️',
+            '7z': '🗜️',
+            mp3: '🎵',
+            wav: '🎵',
+            mp4: '🎬',
+            mov: '🎬',
+            avi: '🎬',
+            exe: '⚙️',
+            apk: '📱',
+            txt: '📄',
+            json: '📋',
+            html: '🌐',
+            css: '🎨',
+            js: '📜',
+            py: '🐍',
+            java: '☕',
+        };
+        return iconMap[ext] || '📎';
+    }
+
+    function scrollToBottom() {
+        const container = document.getElementById('messagesContainer');
+        setTimeout(() => {
+            container.scrollTop = container.scrollHeight;
+        }, 50);
+    }
+
+    function addMessageToHistory(deviceId, msg) {
+        if (!messageHistory[deviceId]) messageHistory[deviceId] = [];
+        messageHistory[deviceId].push(msg);
+        // Keep last 200 messages per conversation
+        if (messageHistory[deviceId].length > 200) {
+            messageHistory[deviceId].shift();
+        }
+    }
+
+    // ==================== SENDING ====================
+    function sendTextMessage() {
+        const input = document.getElementById('textInput');
+        const text = input.value.trim();
+        if (!text) return;
+        if (!selectedDeviceId) {
+            showToast('⚠️ Vui lòng chọn thiết bị nhận', 'warning');
+            return;
+        }
+
+        const msg = {
+            type: 'text',
+            content: text,
+            time: formatTime(),
+            sender: 'me',
+        };
+
+        addMessageToHistory(selectedDeviceId, msg);
+        if (selectedDeviceId === 'broadcast') {
+            socket.emit('broadcast-text', { content: text, senderName: myDeviceName });
+        } else {
+            socket.emit('send-text', { targetId: selectedDeviceId, content: text, senderName: myDeviceName });
+        }
+
+        // Re-render
+        document.getElementById('messagesContainer').innerHTML = '';
+        loadMessageHistory(selectedDeviceId);
+        input.value = '';
+        input.style.height = 'auto';
+        scrollToBottom();
+    }
+
+    function handleKeyDown(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendTextMessage();
+        }
+    }
+
+    function autoResize(textarea) {
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.min(textarea.scrollHeight, 80) + 'px';
+    }
+
+    function handleFileSelect(event) {
+        const files = event.target.files;
+        if (!files.length) return;
+        if (!selectedDeviceId) {
+            showToast('⚠️ Vui lòng chọn thiết bị nhận trước', 'warning');
+            event.target.value = '';
+            return;
+        }
+        for (const file of files) {
+            sendFile(file);
+        }
+        event.target.value = '';
+    }
+
+    function sendFile(file) {
+        const reader = new FileReader();
+        const isImage = file.type.startsWith('image/');
+
+        reader.onload = function(e) {
+            const dataUrl = e.target.result;
+            const base64Data = dataUrl.split(',')[1];
+            const fileData = {
+                fileName: file.name,
+                fileSize: file.size,
+                fileType: file.type,
+                data: base64Data,
+                isImage: isImage,
+            };
+
+            // Add to local history immediately (sent)
+            const localMsg = {
+                type: isImage ? 'image' : 'file',
+                fileName: file.name,
+                fileSize: file.size,
+                dataUrl: isImage ? dataUrl : null,
+                time: formatTime(),
+                sender: 'me',
+                progress: 100,
+            };
+            addMessageToHistory(selectedDeviceId, localMsg);
+            document.getElementById('messagesContainer').innerHTML = '';
+            loadMessageHistory(selectedDeviceId);
+            scrollToBottom();
+
+            // Send via socket
+            if (selectedDeviceId === 'broadcast') {
+                socket.emit('broadcast-file', { ...fileData, senderName: myDeviceName });
+            } else {
+                socket.emit('send-file', { targetId: selectedDeviceId, ...fileData, senderName: myDeviceName });
+            }
+            showToast(`📤 Đã gửi: ${file.name}`, 'success');
+        };
+
+        reader.readAsDataURL(file);
+    }
+
+    function downloadFile(fileName, dataUrl) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('📥 Đã tải: ' + fileName, 'success');
+    }
+
+    function openImagePreview(dataUrl) {
+        const modal = document.getElementById('imagePreviewModal');
+        const img = document.getElementById('imagePreviewImg');
+        img.src = dataUrl;
+        modal.style.display = 'flex';
+    }
+
+    function closeImagePreview() {
+        document.getElementById('imagePreviewModal').style.display = 'none';
+    }
+
+    // ==================== DRAG AND DROP ====================
+    const dragOverlay = document.getElementById('dragOverlay');
+    let dragCounter = 0;
+
+    document.addEventListener('dragenter', function(e) {
+        e.preventDefault();
+        dragCounter++;
+        if (dragCounter === 1 && selectedDeviceId) {
+            dragOverlay.classList.add('active');
+        }
+    });
+
+    document.addEventListener('dragleave', function(e) {
+        dragCounter--;
+        if (dragCounter === 0) {
+            dragOverlay.classList.remove('active');
+        }
+    });
+
+    document.addEventListener('dragover', function(e) {
+        e.preventDefault();
+    });
+
+    document.addEventListener('drop', function(e) {
+        e.preventDefault();
+        dragCounter = 0;
+        dragOverlay.classList.remove('active');
+
+        if (!selectedDeviceId) {
+            showToast('⚠️ Vui lòng chọn thiết bị nhận trước khi thả file', 'warning');
+            return;
+        }
+
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            for (const file of files) {
+                sendFile(file);
+            }
+        }
+    });
+
+    // ==================== SOCKET.IO EVENTS ====================
+    socket.on('connect', () => {
+        myDeviceId = socket.id;
+        console.log('🟢 Đã kết nối, ID:', myDeviceId);
+
+        // Set default name
+        if (!myDeviceName) {
+            const ua = navigator.userAgent;
+            if (/Android/i.test(ua)) myDeviceName = 'Android';
+            else if (/iPhone|iPad/i.test(ua)) myDeviceName = 'iPhone/iPad';
+            else if (/Mac/i.test(ua)) myDeviceName = 'Mac';
+            else if (/Windows/i.test(ua)) myDeviceName = 'Windows PC';
+            else if (/Linux/i.test(ua)) myDeviceName = 'Linux';
+            else myDeviceName = 'Thiết bị ' + myDeviceId.substring(0, 4);
+            document.getElementById('myNameDisplay').textContent = myDeviceName;
+        }
+
+        socket.emit('update-name', { name: myDeviceName });
+    });
+
+    socket.on('welcome', (data) => {
+        myIP = data.yourIP;
+        console.log('📋 IP của tôi:', myIP);
+        document.getElementById('myNameDisplay').textContent = myDeviceName;
+        renderDeviceList();
+    });
+
+    socket.on('device-list', (deviceList) => {
+        // Clear and rebuild devices
+        for (const key in devices) {
+            if (!deviceList[key]) delete devices[key];
+        }
+        for (const [sid, info] of Object.entries(deviceList)) {
+            if (sid !== myDeviceId) {
+                if (!devices[sid]) {
+                    devices[sid] = { ...info, avatarColor: getAvatarColor() };
+                } else {
+                    devices[sid].name = info.name;
+                    devices[sid].ip = info.ip;
+                }
+            }
+        }
+        // Remove devices not in list
+        for (const sid in devices) {
+            if (!deviceList[sid] && sid !== myDeviceId) {
+                delete devices[sid];
+                delete messageHistory[sid];
+                if (selectedDeviceId === sid) {
+                    closeChat();
+                }
+            }
+        }
+        renderDeviceList();
+    });
+
+    socket.on('device-joined', (info) => {
+        if (info.id !== myDeviceId && !devices[info.id]) {
+            devices[info.id] = { name: info.name, ip: info.ip, avatarColor: getAvatarColor() };
+            renderDeviceList();
+        }
+    });
+
+    socket.on('device-left', (data) => {
+        const sid = data.id;
+        if (devices[sid]) {
+            delete devices[sid];
+            if (selectedDeviceId === sid) {
+                closeChat();
+            }
+            renderDeviceList();
+            showToast(`🔌 ${data.name || 'Thiết bị'} đã ngắt kết nối`, 'info');
+        }
+    });
+
+    socket.on('device-name-changed', (data) => {
+        if (devices[data.id]) {
+            devices[data.id].name = data.name;
+            renderDeviceList();
+            if (selectedDeviceId === data.id) {
+                document.getElementById('recipientName').textContent = data.name;
+            }
+        }
+    });
+
+    // Receive text
+    socket.on('receive-text', (data) => {
+        const senderId = data.senderId;
+        const msg = {
+            type: 'text',
+            content: data.content,
+            time: formatTime(),
+            sender: 'other',
+            senderName: data.senderName || 'Unknown',
+        };
+        // Store under sender's ID (or broadcast)
+        const convId = data.broadcast ? 'broadcast' : senderId;
+        addMessageToHistory(convId, msg);
+
+        if (selectedDeviceId === convId) {
+            document.getElementById('messagesContainer').innerHTML = '';
+            loadMessageHistory(convId);
+            scrollToBottom();
+        }
+        if (convId !== selectedDeviceId && data.broadcast) {
+            showToast(`📢 Quảng bá từ ${data.senderName}: ${data.content.substring(0, 40)}...`, 'info');
+        } else if (convId !== selectedDeviceId) {
+            showToast(`💬 Tin nhắn từ ${data.senderName}`, 'info');
+        }
+        renderDeviceList(); // Refresh to show potential notification
+    });
+
+    // Receive file
+    socket.on('receive-file', (data) => {
+        const senderId = data.senderId;
+        const convId = data.broadcast ? 'broadcast' : senderId;
+        const dataUrl = data.fileType.startsWith('image/') ?
+            `data:${data.fileType};base64,${data.data}` :
+            `data:${data.fileType};base64,${data.data}`;
+
+        const msg = {
+            type: data.isImage ? 'image' : 'file',
+            fileName: data.fileName,
+            fileSize: data.fileSize,
+            dataUrl: dataUrl,
+            time: formatTime(),
+            sender: 'other',
+            senderName: data.senderName || 'Unknown',
+            progress: 100,
+        };
+        addMessageToHistory(convId, msg);
+
+        if (selectedDeviceId === convId) {
+            document.getElementById('messagesContainer').innerHTML = '';
+            loadMessageHistory(convId);
+            scrollToBottom();
+        }
+        const fileLabel = data.isImage ? '🖼️ Ảnh' : '📎 File';
+        if (convId !== selectedDeviceId) {
+            showToast(`${fileLabel} từ ${data.senderName}: ${data.fileName}`, 'info');
+        }
+        renderDeviceList();
+    });
+
+    socket.on('disconnect', () => {
+        console.log('🔴 Mất kết nối');
+        showToast('🔴 Mất kết nối đến máy chủ', 'warning');
+    });
+
+    socket.on('connect_error', (err) => {
+        console.error('Lỗi kết nối:', err);
+        showToast('❌ Không thể kết nối đến máy chủ', 'warning');
+    });
+
+    // ==================== INITIALIZATION ====================
+    function init() {
+        renderDeviceList();
+        document.getElementById('noSelection').style.display = 'flex';
+        document.getElementById('activeChat').style.display = 'none';
+
+        // Handle window resize for responsive
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) {
+                document.getElementById('sidebar').classList.remove('open');
+            }
+        });
+
+        // Close sidebar when clicking outside on mobile
+        document.getElementById('chatArea').addEventListener('click', (e) => {
+            if (window.innerWidth <= 768 && document.getElementById('sidebar').classList.contains(
+                    'open')) {
+                if (!e.target.closest('.mobile-menu-btn') && !e.target.closest('.sidebar')) {
+                    document.getElementById('sidebar').classList.remove('open');
+                }
+            }
+        });
+    }
+
+    init();
+    console.log('🚀 LocalShare đã sẵn sàng!');
+    console.log('📡 Kết nối các thiết bị khác vào cùng địa chỉ IP này qua trình duyệt.');
+    console.log('💡 Mẹo: Kéo thả file trực tiếp vào trang để gửi nhanh!');
+</script>
+</body>
+</html>
